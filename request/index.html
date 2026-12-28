@@ -53,8 +53,12 @@ async function send(){
  const done="delica-sent-"+(d.id||"");
  try{if(sessionStorage.getItem(done)){ok();return}}catch(e){}
  try{
-  const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},
-   body:JSON.stringify({access_key:KEY,subject:d.subject||"Request for a personal offer",from_name:d.name||"Price list client",replyto:d.contact&&/@/.test(d.contact)?d.contact:undefined,name:d.name,company:d.company,country:d.country,contact:d.contact,manager:d.manager,message:d.text,botcheck:""})});
+  // FormData keeps this a simple request, so the browser sends no CORS preflight
+  const fd=new FormData(),add=(k,v)=>{if(v!=null&&String(v).trim()!=="")fd.append(k,String(v))};
+  add("access_key",KEY);add("subject",d.subject||"Request for a personal offer");add("from_name",d.name||"Price list client");
+  if(d.contact&&/@/.test(d.contact))add("replyto",d.contact);
+  add("name",d.name);add("company",d.company);add("country",d.country);add("contact",d.contact);add("manager",d.manager);add("message",d.text);
+  const r=await fetch("https://api.web3forms.com/submit",{method:"POST",body:fd});
   const j=await r.json().catch(()=>({}));
   if(!r.ok||!j.success)throw new Error(j.message||("HTTP "+r.status));
   try{sessionStorage.setItem(done,"1")}catch(e){}
